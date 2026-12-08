@@ -7,6 +7,7 @@ A free, unlimited game review for your chess.com games, powered by Stockfish 19 
 - Every move is classified as Brilliant, Great, Best, Excellent, Good, Book, Inaccuracy, Mistake, Miss or Blunder.
 - The best move you should have played (green arrow) and the top 3 engine lines for every position.
 - Accuracy for both players, an eval bar, an advantage graph and the opening name.
+- **Explore variations**: move the pieces to try your own ideas from any position. Every move you try is analyzed and classified too, and variations can be nested, promoted, deleted and exported as PGN.
 
 There is also a Chrome extension that adds an **♞ Analyze** button to chess.com game pages.
 
@@ -28,8 +29,11 @@ Then open a **finished** game on chess.com and click **♞ Analyze** in the bott
 
 ## Tips
 
-- Keys: `←` `→` step through moves, `Home` / `End` jump to the start or end, `F` flips the board.
-- Hover a suggested line to see its arrow on the board.
+- Keys: `←` `→` step through moves, `↑` `↓` switch between variations, `Home` / `End` jump to the start or end of the line, `F` flips the board, `Delete` removes the current variation move.
+- Hover a suggested line to see its arrow on the board. Click any move in a suggested line to play the line up to that move.
+- Drag a piece, or click it and then click the target square, to start a variation. **Try it** plays the best move you missed.
+- In the move list toolbar: **Promote** moves a variation one level up, **Make main line** makes it the main line, **Delete** removes it (moves from the actual game can't be deleted), and **Copy PGN** / **⤓ PGN** export everything, variations included.
+- The summary, accuracy and graph always describe the game as it was played, not your variations.
 - **Depth**: 14 is the default. 16–18 is more accurate but slower (about 1–3 minutes per game).
 
 ## Fair play
@@ -69,7 +73,8 @@ extension/
     lib/engine.js      UCI communication with Stockfish
     lib/classify.js    Move classification, accuracy, sacrifice detection
     lib/chesscom.js    Fetching games from the chess.com API
-    lib/board.js       Board and arrow rendering
+    lib/board.js       Board, arrows, drag-and-drop / click-to-move
+    lib/tree.js        Move tree (variations), PGN export
     lib/openings.js    Opening data (lichess-org/chess-openings, CC0)
     lib/chess.js       chess.js (BSD-2-Clause)
     stockfish/         Stockfish 19 lite WASM (GPLv3)

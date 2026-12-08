@@ -20,6 +20,9 @@ export const CLASSES = {
   blunder:    { label: 'Blunder', symbol: '??', color: '#d3302a' },
 };
 
+/** PGN annotation glyphs (NAGs) for export */
+export const NAG = { brilliant: '$3', great: '$1', inaccuracy: '$6', mistake: '$2', miss: '$2', blunder: '$4' };
+
 export const SUMMARY_ORDER = ['brilliant', 'great', 'best', 'excellent', 'good', 'book', 'inaccuracy', 'mistake', 'miss', 'blunder'];
 
 // ---------- Scores ----------
@@ -118,9 +121,8 @@ export function gameAccuracy(accs) {
 // ---------- Classification ----------
 
 /**
- * game: { moves: [chess.js Move (with before/after)], fens: [fen0..fenN] }
- * evals: evals[i] = { lines, cp } for fens[i] (cp from the side-to-move POV), or undefined if not analyzed yet.
- * prevResults: previously computed results (reused).
+ * Classify a whole game given as arrays (used by tests).
+ * game: { moves: [chess.js Move], fens: [fen0..fenN] }; evals[i] = { lines, cp } for fens[i] (side-to-move POV).
  * Returns results[i] for move i (from fens[i] -> fens[i+1]).
  */
 export function classifyGame(game, evals, prevResults = []) {
@@ -128,7 +130,6 @@ export function classifyGame(game, evals, prevResults = []) {
   let inBook = true;
   let opening = null;
   for (let i = 0; i < game.moves.length; i++) {
-    const m = game.moves[i];
     const name = openingInfo(game.fens[i + 1]);
     if (inBook && name !== null) {
       if (name) opening = name;
@@ -137,15 +138,22 @@ export function classifyGame(game, evals, prevResults = []) {
     if (prevResults[i]) { results.push(prevResults[i]); continue; }
     const eb = evals[i], ea = evals[i + 1];
     if (!eb || !ea) break;
-    results.push(classifyMove(game, i, eb, ea, results[i - 1], inBook && name !== null));
+    results.push(classifyMove({
+      fenBefore: game.fens[i], fenAfter: game.fens[i + 1], move: game.moves[i],
+      prevMove: game.moves[i - 1], prevResult: results[i - 1], isBook: inBook && name !== null, eb, ea,
+    }));
   }
   return { results, opening };
 }
 
-function classifyMove(game, i, eb, ea, prev, isBook) {
-  const m = game.moves[i];
+/**
+ * Classify one move.
+ * eb / ea: engine evals of the position before / after the move ({ lines, cp }, side-to-move POV).
+ * prevMove / prevResult: the previous move and its classification (for "recapture" and "miss").
+ */
+export function classifyMove({ fenBefore, fenAfter, move: m, prevMove, prevResult: prev, isBook, eb, ea }) {
   const uci = m.from + m.to + (m.promotion || '');
-  const legal = new Chess(game.fens[i]).moves().length;
+  const legal = new Chess(fenBefore).moves().length;
 
   const bestLine = eb.lines[0];
   const bestCp = eb.cp;
@@ -176,14 +184,13 @@ function classifyMove(game, i, eb, ea, prev, isBook) {
     const second = eb.lines[1] ? winPercent(scoreToCp(eb.lines[1].score)) : 0;
     const alreadyWinningAnyway = second >= 95;
     if (wAfter >= 50 && !alreadyWinningAnyway && wBest < 99.5) {
-      const sac = sacrificeAmount(game.fens[i], game.fens[i + 1]);
+      const sac = sacrificeAmount(fenBefore, fenAfter);
       if (sac >= 2) return { ...r, cls: 'brilliant', sacrifice: sac };
     }
   }
 
   if (idx === 0) {
     // Great: essentially the only good move (second-best is much worse). Obvious recaptures are excluded.
-    const prevMove = game.moves[i - 1];
     const isRecapture = m.captured && prevMove && prevMove.captured && prevMove.to === m.to;
     const isMateNow = m.san.endsWith('#');
     if (eb.lines.length >= 2 && !isRecapture && !isMateNow) {

@@ -69,7 +69,19 @@
         <div class="panel" id="moveCard"></div>
         <div class="panel" id="linesCard"></div>
         <div class="panel" id="summary"></div>
-        <div class="panel movelist" id="moveList"></div>
+        <div class="panel movepanel">
+          <div class="toolbar">
+            <button type="button" id="btnBack" class="tb" title="Return to the game position" hidden>↩ Back to game</button>
+            <button type="button" id="btnPromote" class="tb" title="Move this variation one level up">⬆ Promote</button>
+            <button type="button" id="btnMain" class="tb" title="Make this variation the main line">★ Make main line</button>
+            <button type="button" id="btnDelete" class="tb" title="Delete this move and everything after it (Delete)">✕ Delete</button>
+            <span class="spacer"></span>
+            <button type="button" id="btnCopy" class="tb" title="Copy the PGN with all variations">Copy PGN</button>
+            <button type="button" id="btnDownload" class="tb" title="Download the PGN with all variations">⤓ PGN</button>
+          </div>
+          <div class="movelist" id="moveList"></div>
+          <div class="muted small keys">Move pieces on the board to add a variation · ← → move · ↑ ↓ switch variation · Del delete</div>
+        </div>
       </div>
     </section>
   </main>
