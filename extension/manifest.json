@@ -1,0 +1,21 @@
+{
+  "manifest_version": 3,
+  "name": "Phân tích ván cờ (Stockfish)",
+  "version": "1.0.0",
+  "description": "Thêm nút \"Phân tích\" vào ván đấu ĐÃ KẾT THÚC trên chess.com, mở phân tích Stockfish ở tab riêng.",
+  "icons": { "16": "icons/icon16.png", "48": "icons/icon48.png", "128": "icons/icon128.png" },
+  "action": { "default_title": "Mở trang phân tích", "default_icon": { "16": "icons/icon16.png", "48": "icons/icon48.png" } },
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [
+    {
+      "matches": ["https://www.chess.com/*"],
+      "js": ["content.js"],
+      "css": ["content.css"],
+      "run_at": "document_idle"
+    }
+  ],
+  "host_permissions": ["https://www.chess.com/*", "https://api.chess.com/*"],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"
+  }
+}

@@ -1,0 +1,15 @@
+#cra-analyze-btn {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 2147483647;
+  padding: 10px 18px;
+  border: 0;
+  border-radius: 8px;
+  background: #6aaa3a;
+  color: #fff;
+  font: 700 15px/1 "Segoe UI", system-ui, sans-serif;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, .35);
+  cursor: pointer;
+}
+#cra-analyze-btn:hover { filter: brightness(1.1); }
