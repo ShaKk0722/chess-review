@@ -460,11 +460,18 @@ function renderSummary() {
     return a.length ? C.gameAccuracy(a).toFixed(1) : '–';
   };
   const h = state.headers;
+  const nameCell = (name) => `<th class="n name" title="${esc(name)}">${esc(name)}</th>`;
+  const countCell = (color, cls) => {
+    const n = count(color, cls);
+    const tip = n ? `Go to ${n > 1 ? 'the first' : 'the'} ${C.CLASSES[cls].label.toLowerCase()} move${n > 1 ? ' (click again for the next)' : ''}` : '';
+    return `<td class="n${n ? ' jump' : ''}" style="color:${C.CLASSES[cls].color}"${n ? ` data-jump="${cls}" data-color="${color}" title="${tip}"` : ''}>${n}</td>`;
+  };
   card.innerHTML = `<table class="summary-table">
-    <tr><td></td><td class="n">${esc(h.White || 'White')}</td><td class="n">${esc(h.Black || 'Black')}</td></tr>
+    <colgroup><col><col class="ncol"><col class="ncol"></colgroup>
+    <tr><th></th>${nameCell(h.White || 'White')}${nameCell(h.Black || 'Black')}</tr>
     <tr class="accrow"><td class="muted" style="font-size:13px;font-weight:400">Accuracy</td><td class="n">${acc('w')}</td><td class="n">${acc('b')}</td></tr>
     ${C.SUMMARY_ORDER.map((cls) => `<tr><td><span class="lbl">${iconHtml(cls)} ${C.CLASSES[cls].label}</span></td>
-      <td class="n" style="color:${C.CLASSES[cls].color}">${count('w', cls)}</td><td class="n" style="color:${C.CLASSES[cls].color}">${count('b', cls)}</td></tr>`).join('')}
+      ${countCell('w', cls)}${countCell('b', cls)}</tr>`).join('')}
   </table>
   <div class="opening">${state.opening ? 'Opening: ' + esc(state.opening) : ''}${h.Termination ? ' · ' + esc(h.Termination) : ''}</div>`;
 }
@@ -613,6 +620,15 @@ $('#graph').addEventListener('click', (e) => {
   const line = gameLine();
   const i = Math.round(((e.clientX - rect.left) / rect.width) * (line.length - 1));
   goTo(line[Math.max(0, Math.min(line.length - 1, i))]);
+});
+
+$('#summary').addEventListener('click', (e) => {
+  const cell = e.target.closest('[data-jump]');
+  if (!cell) return;
+  const matches = gameMoves().filter((n) => n.result?.cls === cell.dataset.jump && n.move.color === cell.dataset.color);
+  if (!matches.length) return;
+  const i = matches.indexOf(state.cur);
+  goTo(matches[i >= 0 ? (i + 1) % matches.length : 0]);
 });
 
 $('#btnPromote').addEventListener('click', promoteCur);

@@ -170,3 +170,14 @@ main { padding: 16px 20px; }
 .side .summary-table td { padding: 2px 4px; }
 .side .summary-table td.n { width: 56px; }
 .side .summary-table tr.accrow td { font-size: 18px; }
+
+/* Summary table: fixed layout so long usernames can't overflow the panel */
+.summary-table { table-layout: fixed; }
+.summary-table col.ncol { width: 72px; }
+.side .summary-table col.ncol { width: 64px; }
+.summary-table th { font-weight: 700; padding: 3px 4px; }
+.summary-table th.name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+.summary-table td.n { width: auto; }
+.summary-table .lbl { white-space: nowrap; overflow: hidden; }
+.summary-table td.jump { cursor: pointer; border-radius: 6px; }
+.summary-table td.jump:hover { background: var(--panel2); text-decoration: underline; }
