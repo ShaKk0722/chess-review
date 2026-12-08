@@ -7,7 +7,8 @@
   --accent: #6aaa3a;
   --light: #eae9d2;
   --dark: #8aa37b;
-  --board: min(calc(100vh - 340px), calc(100vw - 560px), 640px);
+  /* 2-column layout (board | analysis + summary) */
+  --board: min(calc(100vh - 300px), calc(100vw - 560px), 680px);
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -39,9 +40,23 @@ main { padding: 16px 20px; }
 .game-row .res { font-weight: 700; text-align: center; border-radius: 4px; padding: 1px 0; }
 .res.win { background: #3f6b2a; } .res.loss { background: #7a3530; } .res.draw { background: #55565c; }
 
-#review { display: flex; gap: 20px; align-items: flex-start; }
-.left { width: calc(var(--board) + 34px); flex-shrink: 0; }
-.right { flex: 1; min-width: 320px; max-width: 460px; }
+/* Board on the left; analysis (current move, suggestions, move list) in the middle; summary on the right.
+   Below 1400px the summary moves under the analysis column, below 1000px everything stacks. */
+#review { display: grid; gap: 16px; justify-content: center; align-items: start;
+  grid-template-columns: calc(var(--board) + 34px) minmax(340px, 440px);
+  grid-template-areas: "left right" "left side"; }
+.left { grid-area: left; }
+.right { grid-area: right; min-width: 0; display: flex; flex-direction: column; align-self: stretch; }
+.side { grid-area: side; min-width: 0; }
+.right > .panel, .side > .panel { margin-bottom: 0; }
+.right { gap: 12px; }
+.movepanel { flex: 1 1 0; min-height: 280px; display: flex; flex-direction: column; }
+@media (min-width: 1400px) {
+  :root { --board: min(calc(100vh - 300px), calc(100vw - 900px), 760px); }
+  #review { grid-template-columns: calc(var(--board) + 34px) minmax(360px, 440px) minmax(250px, 290px);
+    grid-template-areas: "left right side"; }
+  .right { height: calc(var(--board) + 196px); }
+}
 
 .player { display: flex; justify-content: space-between; padding: 6px 2px; font-weight: 600; }
 .player .elo { color: var(--muted); font-weight: 400; margin-left: 6px; }
@@ -108,9 +123,11 @@ main { padding: 16px 20px; }
 
 @media (max-width: 1000px) {
   :root { --board: min(92vw - 40px, 600px); }
-  #review { flex-direction: column; }
+  #review { grid-template-columns: 1fr; grid-template-areas: "left" "right" "side"; }
   #home { grid-template-columns: 1fr; }
-  .right { max-width: none; width: 100%; }
+  .right { height: auto; }
+  .movepanel { flex: none; }
+  .movelist { max-height: 360px; }
 }
 
 /* ---------- Board interaction ---------- */
@@ -132,7 +149,7 @@ main { padding: 16px 20px; }
 .toolbar .spacer { flex: 1; }
 .tb { background: var(--panel2); font-weight: 500; font-size: 12px; padding: 5px 9px; }
 .tb:disabled { opacity: .4; cursor: default; filter: none; }
-.movelist { max-height: 360px; overflow: auto; padding: 0; margin: 0; background: none; }
+.movelist { flex: 1 1 0; min-height: 120px; max-height: none; overflow: auto; padding: 0; margin: 0; background: none; }
 .mv.empty { color: var(--muted); cursor: default; }
 .mv.empty:hover { background: none; }
 .mv.alt { color: #cfd8e3; }
@@ -148,3 +165,8 @@ main { padding: 16px 20px; }
 .pvm { cursor: pointer; border-radius: 3px; padding: 0 1px; }
 .pvm:hover { background: #4a4b52; color: #fff; }
 .pvm.first { font-weight: 700; color: var(--text); }
+
+/* Summary in the side column */
+.side .summary-table td { padding: 2px 4px; }
+.side .summary-table td.n { width: 56px; }
+.side .summary-table tr.accrow td { font-size: 18px; }

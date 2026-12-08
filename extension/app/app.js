@@ -421,7 +421,7 @@ function renderMoveCard() {
   if (!['book', 'forced'].includes(r.cls)) {
     html += `<p class="desc small muted">${node.move.color === 'w' ? 'White' : 'Black'}'s win chance: ${r.wBest.toFixed(0)}% (with the best move) → ${r.wAfter.toFixed(0)}% · move accuracy ${r.accuracy.toFixed(0)}</p>`;
   }
-  if (!r.isBest && r.bestMove) {
+  if (!r.isBest && r.bestMove && !['book', 'forced'].includes(r.cls)) {
     const before = node.parent.fen;
     const bl = node.parent.eval.lines[0];
     const pv = pvToSan(before, bl.pv, 8);
