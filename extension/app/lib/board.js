@@ -1,4 +1,4 @@
-// Bàn cờ SVG/HTML đơn giản: quân cờ, ô nước vừa đi, mũi tên, icon xếp loại.
+// Simple HTML/SVG board: pieces, last-move squares, arrows, classification badge.
 
 const FILES = 'abcdefgh';
 

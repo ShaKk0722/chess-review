@@ -1,4 +1,4 @@
-// Wrapper UCI cho Stockfish. "transport" = { post(cmd), onLine(cb) } để dùng được cả với Web Worker lẫn Node (test).
+// UCI wrapper for Stockfish. "transport" = { post(cmd), onLine(cb) } so it works with both a Web Worker and Node (tests).
 
 export function workerTransport(path) {
   const worker = new Worker(path);
@@ -43,7 +43,7 @@ export class Engine {
     await ready;
   }
 
-  /** Phân tích 1 thế cờ. Trả về [{move, score:{cp}|{mate}, pv:[uci...], depth}] theo góc nhìn bên tới lượt. */
+  /** Analyze one position. Returns [{move, score:{cp}|{mate}, pv:[uci...], depth}] from the side-to-move POV. */
   analyze(fen, depth) {
     const job = this.queue.then(() => this._analyze(fen, depth));
     this.queue = job.catch(() => {});
@@ -77,7 +77,7 @@ export class Engine {
     this.t.post(`go depth ${depth}`);
     await done;
     this.listeners = this.listeners.filter((x) => x !== onInfo);
-    // Chỉ giữ các dòng của độ sâu cao nhất đã hoàn tất cho từng multipv
+    // Keep the latest completed line for each multipv
     return lines.filter(Boolean);
   }
 

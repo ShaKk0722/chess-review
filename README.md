@@ -1,65 +1,83 @@
-# Phân tích ván cờ chess.com (extension Chrome)
+# Chess Game Review
 
-Extension thêm nút **♞ Phân tích** vào trang ván đấu trên chess.com. Bấm vào thì ván được mở ở **tab riêng**, phân tích bằng Stockfish 19 chạy ngay trên máy bạn: không giới hạn số ván, không cần tài khoản trả phí.
+A free, unlimited game review for your chess.com games, powered by Stockfish 19 running locally in your browser.
 
-- Xếp loại từng nước: Brilliant, Great, Best, Excellent, Good, Book, Inaccuracy, Mistake, Miss, Blunder.
-- Nước tốt nhất lẽ ra nên đi (mũi tên xanh lá) và 3 nước đề xuất kèm chuỗi biến cho mỗi thế cờ.
-- Độ chính xác (accuracy) của mỗi bên, thanh lợi thế, biểu đồ lợi thế, tên khai cuộc.
+**Web version:** https://shakk0722.github.io/chess-review/ (no install needed, works on mobile too)
 
-## Cài đặt (một lần)
+- Every move is classified as Brilliant, Great, Best, Excellent, Good, Book, Inaccuracy, Mistake, Miss or Blunder.
+- The best move you should have played (green arrow) and the top 3 engine lines for every position.
+- Accuracy for both players, an eval bar, an advantage graph and the opening name.
 
-1. Mở Chrome (hoặc Edge, Cốc Cốc, Brave), vào `chrome://extensions`.
-2. Bật **Developer mode** (Chế độ dành cho nhà phát triển) ở góc trên bên phải.
-3. Bấm **Load unpacked** (Tải tiện ích đã giải nén), chọn thư mục `extension` trong thư mục này.
-4. (Nên làm) Ghim extension lên thanh công cụ. Bấm icon bàn cờ để mở trang phân tích bất cứ lúc nào.
+There is also a Chrome extension that adds an **♞ Analyze** button to chess.com game pages.
 
-## Bản web (không cần cài)
+## Using the web version
 
-Trang phân tích được đăng lên GitHub Pages tự động mỗi khi push lên nhánh `main` (xem [.github/workflows/pages.yml](.github/workflows/pages.yml)). Mở link, nhập username chess.com là dùng được, kể cả trên điện thoại.
+1. Open the link above.
+2. Enter your chess.com username and click **Load** to see your recent finished games.
+3. Click a game to analyze it. You can also paste a chess.com game link or a PGN.
 
-## Gửi extension cho bạn bè
+## Installing the extension
+
+1. Get the `extension` folder: clone this repo, or download the zip (see [Sharing the extension](#sharing-the-extension)) and extract it.
+2. Open `chrome://extensions` in Chrome (Edge and Brave work too).
+3. Turn on **Developer mode** (top right).
+4. Click **Load unpacked** and select the `extension` folder.
+5. Optional: pin the extension. Its toolbar icon opens the analysis page at any time.
+
+Then open a **finished** game on chess.com and click **♞ Analyze** in the bottom-right corner. The review opens in a new tab.
+
+## Tips
+
+- Keys: `←` `→` step through moves, `Home` / `End` jump to the start or end, `F` flips the board.
+- Hover a suggested line to see its arrow on the board.
+- **Depth**: 14 is the default. 16–18 is more accurate but slower (about 1–3 minutes per game).
+
+## Fair play
+
+- The extension's script on chess.com **only adds a button**. There is no engine on chess.com pages, it doesn't read the board, and it doesn't change the page.
+- Games are fetched only from chess.com's **public archive** (`api.chess.com`), which contains **finished games only**. Games in progress are rejected.
+- **Never** use an analysis tool while you are playing. That is cheating, and chess.com will close your account.
+
+## Notes
+
+- chess.com's classification formula is not public. This tool approximates it from the drop in win probability after each move, so labels and accuracy are **close to chess.com's but not identical**. When chess.com's own accuracy is available, it is shown next to ours for comparison.
+- A game you just finished can take a few minutes to appear in the archive. If you see "Game not found", wait a bit and try again.
+- In the web version, a pasted game link needs your username once (the page then remembers it). The extension doesn't need it.
+- After changing the code, click the reload button (↻) for the extension in `chrome://extensions`.
+
+## Deployment
+
+The `extension/app` folder is a static site. [.github/workflows/pages.yml](.github/workflows/pages.yml) publishes it to GitHub Pages on every push to `main`.
+
+## Sharing the extension
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts/pack-extension.ps1
 ```
 
-Lệnh trên tạo `dist/chess-review-extension-<phiên bản>.zip`. Bạn bè giải nén, rồi làm theo phần **Cài đặt** ở trên, chọn thư mục `extension` vừa giải nén. Khi có bản mới, nhớ tăng `version` trong [extension/manifest.json](extension/manifest.json) trước khi đóng gói.
+This creates `dist/chess-review-extension-<version>.zip`. Your friends extract it and follow [Installing the extension](#installing-the-extension). Bump `version` in [extension/manifest.json](extension/manifest.json) before packing a new release.
 
-## Sử dụng
-
-- **Từ chess.com:** mở một ván đã chơi xong, bấm nút **♞ Phân tích** ở góc dưới bên phải.
-- **Từ trang phân tích:** nhập username chess.com để xem danh sách ván gần đây, dán link ván, hoặc dán PGN.
-- Phím tắt: `←` `→` để xem từng nước, `Home` / `End` để về đầu / cuối ván, `F` để lật bàn cờ.
-- Rê chuột lên một nước đề xuất để xem mũi tên trên bàn cờ.
-- **Độ sâu**: 14 là mặc định. Chọn 16–18 thì chính xác hơn nhưng chậm hơn (khoảng 1–3 phút mỗi ván).
-
-## An toàn với chess.com (fair-play)
-
-- Script chạy trên chess.com **chỉ thêm một nút**. Không có engine, không đọc bàn cờ, không thay đổi trang.
-- PGN chỉ được lấy từ **archive công khai** của chess.com (`api.chess.com`), nơi chỉ chứa **ván đã kết thúc**. Ván đang diễn ra sẽ bị từ chối.
-- **Không bao giờ** dùng công cụ phân tích trong lúc đang chơi. Đó là gian lận và tài khoản sẽ bị khóa.
-
-## Ghi chú
-
-- Công thức xếp loại của chess.com không công khai. Ở đây dùng cách mô phỏng dựa trên mức tụt "tỉ lệ thắng" sau mỗi nước, nên nhãn và độ chính xác sẽ **gần giống chứ không trùng 100%** với chess.com. Trang có hiện thêm accuracy của chess.com (nếu có) để bạn so sánh.
-- Ván vừa chơi xong có thể mất vài phút mới xuất hiện trong archive. Nếu báo "Không tìm thấy ván", hãy đợi chút rồi thử lại.
-- Sau khi sửa code, vào `chrome://extensions` và bấm nút ↻ (Reload) của extension.
-
-## Cấu trúc
+## Project structure
 
 ```
 extension/
-  manifest.json        Cấu hình extension (Manifest V3)
-  content.js/.css      Nút "Phân tích" trên chess.com
-  background.js        Mở tab phân tích
-  app/                 Trang phân tích
+  manifest.json        Extension config (Manifest V3)
+  content.js/.css      The "Analyze" button on chess.com
+  background.js        Opens the analysis tab
+  app/                 The analysis page (also the web version)
     index.html, app.js, app.css
-    lib/engine.js      Giao tiếp UCI với Stockfish
-    lib/classify.js    Thuật toán xếp loại nước đi, độ chính xác, phát hiện thí quân
-    lib/chesscom.js    Lấy ván từ API chess.com
-    lib/board.js       Vẽ bàn cờ, mũi tên
-    lib/openings.js    Dữ liệu khai cuộc (lichess-org/chess-openings, CC0)
-    lib/chess.js       chess.js (BSD-2)
+    lib/engine.js      UCI communication with Stockfish
+    lib/classify.js    Move classification, accuracy, sacrifice detection
+    lib/chesscom.js    Fetching games from the chess.com API
+    lib/board.js       Board and arrow rendering
+    lib/openings.js    Opening data (lichess-org/chess-openings, CC0)
+    lib/chess.js       chess.js (BSD-2-Clause)
     stockfish/         Stockfish 19 lite WASM (GPLv3)
-    pieces/            Bộ quân cburnett (CC BY-SA 3.0)
+    pieces/            cburnett piece set (CC BY-SA 3.0)
+scripts/
+  pack-extension.ps1   Builds the zip to share with friends
 ```
+
+## License
+
+GPLv3 (see [LICENSE](LICENSE)), because the project bundles Stockfish. Third-party components keep their own licenses, listed above.

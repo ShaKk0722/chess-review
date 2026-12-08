@@ -1,27 +1,27 @@
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Phân tích ván cờ</title>
+  <title>Chess Game Review</title>
   <link rel="stylesheet" href="app.css">
   <script type="module" src="app.js"></script>
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="index.html"><img src="pieces/wN.svg" alt=""> Phân tích ván cờ</a>
+    <a class="brand" href="index.html"><img src="pieces/wN.svg" alt=""> Chess Game Review</a>
     <form id="loadForm" class="loadform">
       <input id="query" type="text" autocomplete="off" spellcheck="false"
-             placeholder="Username chess.com hoặc link ván đấu">
-      <label class="depth">Độ sâu
+             placeholder="chess.com username or game link">
+      <label class="depth">Depth
         <select id="depth">
-          <option value="12">12 (nhanh)</option>
+          <option value="12">12 (fast)</option>
           <option value="14">14</option>
           <option value="16">16</option>
-          <option value="18">18 (chậm, chuẩn hơn)</option>
+          <option value="18">18 (slow, more accurate)</option>
         </select>
       </label>
-      <button type="submit">Tải</button>
+      <button type="submit">Load</button>
     </form>
   </header>
 
@@ -30,15 +30,15 @@
   <main>
     <section id="home">
       <div class="panel">
-        <h2>Ván gần đây</h2>
-        <p class="muted" id="recentHint">Nhập username chess.com ở trên để xem các ván đã chơi xong.</p>
+        <h2>Recent games</h2>
+        <p class="muted" id="recentHint">Enter a chess.com username above to see finished games.</p>
         <div id="recent" class="recent"></div>
       </div>
       <div class="panel">
-        <h2>Hoặc dán PGN</h2>
+        <h2>Or paste a PGN</h2>
         <textarea id="pgn" rows="10" spellcheck="false" placeholder="[Event &quot;Live Chess&quot;]&#10;...&#10;1. e4 e5 2. Nf3 ..."></textarea>
-        <button id="pgnBtn" type="button">Phân tích PGN</button>
-        <p class="muted small">Chỉ phân tích ván ĐÃ KẾT THÚC. Toàn bộ phân tích chạy trên máy bạn (Stockfish 19 lite).</p>
+        <button id="pgnBtn" type="button">Analyze PGN</button>
+        <p class="muted small">Only FINISHED games are analyzed. All analysis runs locally in your browser (Stockfish 19 lite).</p>
       </div>
     </section>
 
@@ -51,12 +51,12 @@
         </div>
         <div class="player" id="playerBottom"></div>
         <div class="controls">
-          <button data-nav="start" title="Đầu ván (Home)">⏮</button>
-          <button data-nav="prev" title="Lùi (←)">◀</button>
-          <button data-nav="next" title="Tiến (→)">▶</button>
-          <button data-nav="end" title="Cuối ván (End)">⏭</button>
-          <button data-nav="flip" title="Lật bàn cờ (F)">⇅</button>
-          <label class="toggle"><input type="checkbox" id="showHint"> Hiện nước tốt nhất tiếp theo</label>
+          <button data-nav="start" title="Start (Home)">⏮</button>
+          <button data-nav="prev" title="Back (←)">◀</button>
+          <button data-nav="next" title="Forward (→)">▶</button>
+          <button data-nav="end" title="End (End)">⏭</button>
+          <button data-nav="flip" title="Flip board (F)">⇅</button>
+          <label class="toggle"><input type="checkbox" id="showHint"> Show next best move</label>
         </div>
         <svg id="graph" class="graph" viewBox="0 0 600 110" preserveAspectRatio="none"></svg>
       </div>

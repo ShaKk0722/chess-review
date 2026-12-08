@@ -1,5 +1,5 @@
-// Lấy ván đấu từ chess.com.
-// An toàn fair-play: PGN chỉ được lấy từ API archive công khai (api.chess.com), nơi CHỈ chứa ván ĐÃ KẾT THÚC.
+// Fetching games from chess.com.
+// Fair-play safety: PGNs come only from the public archive API (api.chess.com), which contains ONLY FINISHED games.
 
 const API = 'https://api.chess.com/pub/player';
 
@@ -10,7 +10,7 @@ export function parseGameUrl(text) {
 
 async function getJson(url) {
   const res = await fetch(url, { cache: 'no-store' });
-  if (!res.ok) throw new Error(`HTTP ${res.status} khi gọi ${url}`);
+  if (!res.ok) throw new Error(`HTTP ${res.status} from ${url}`);
   return res.json();
 }
 
@@ -27,28 +27,28 @@ async function monthGames(username, y, m) {
   }
 }
 
-/** Thử lấy tên 2 người chơi + ngày của ván (endpoint không chính thức, có thể thất bại). */
+/** Try to get both players' names + the game date (unofficial endpoint, may fail). */
 async function fetchHeaders(type, id) {
   for (const t of type ? [type] : ['live', 'daily']) {
     try {
       const data = await getJson(`https://www.chess.com/callback/${t}/game/${id}`);
       const h = data?.game?.pgnHeaders;
       if (h) return { headers: h, finished: data.game.isFinished };
-    } catch { /* thử loại khác */ }
+    } catch { /* try the other type */ }
   }
   return null;
 }
 
 /**
- * Tìm PGN của ván theo URL. fallbackUser: username đã lưu (dùng khi không đọc được tên người chơi).
+ * Find a game's PGN by URL. fallbackUser: saved username (used when player names can't be read).
  */
 export async function fetchGameByUrl(url, fallbackUser) {
   const ref = parseGameUrl(url);
-  if (!ref) throw new Error('Link không phải ván đấu chess.com.');
+  if (!ref) throw new Error('This is not a chess.com game link.');
 
   const info = await fetchHeaders(ref.type, ref.id);
   if (info && info.finished === false) {
-    throw new Error('Ván này CHƯA KẾT THÚC. Công cụ chỉ phân tích ván đã chơi xong.');
+    throw new Error('This game is NOT FINISHED. Only finished games can be analyzed.');
   }
 
   const users = [];
@@ -56,13 +56,13 @@ export async function fetchGameByUrl(url, fallbackUser) {
   if (info?.headers?.Black) users.push(info.headers.Black);
   if (fallbackUser) users.push(fallbackUser);
   if (!users.length) {
-    throw new Error('Không xác định được người chơi. Hãy nhập username chess.com của bạn ở ô phía trên rồi thử lại.');
+    throw new Error('Could not identify the players. Enter your chess.com username in the box above, then try again.');
   }
 
   const months = [];
   const base = info?.headers?.Date ? new Date(info.headers.Date.replace(/\./g, '-') + 'T00:00:00Z') : new Date();
   const start = isNaN(base) ? new Date() : base;
-  // archive xếp theo ngày KẾT THÚC: thử tháng bắt đầu, tháng sau, và (nếu không có ngày) 2 tháng trước
+  // archives are grouped by END date: try the start month, the next month, and (without a date) the previous 2 months
   const offsets = info?.headers?.Date ? [0, 1] : [0, -1, -2];
   for (const o of offsets) {
     const d = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + o, 1));
@@ -76,17 +76,17 @@ export async function fetchGameByUrl(url, fallbackUser) {
       if (g) return validate(g);
     }
   }
-  throw new Error('Không tìm thấy ván trong archive của chess.com. Có thể ván chưa kết thúc, hoặc archive chưa cập nhật (thường chậm vài phút). Hãy thử lại sau.');
+  throw new Error('Game not found in the chess.com archive. It may not be finished yet, or the archive has not updated (usually a few minutes behind). Please try again later.');
 }
 
 function validate(g) {
-  if (g.rules && g.rules !== 'chess') throw new Error(`Biến thể "${g.rules}" chưa được hỗ trợ (chỉ cờ vua tiêu chuẩn).`);
-  if (!g.pgn) throw new Error('Ván không có PGN.');
-  if (/\[Result "\*"\]/.test(g.pgn)) throw new Error('Ván chưa kết thúc.');
+  if (g.rules && g.rules !== 'chess') throw new Error(`Variant "${g.rules}" is not supported (standard chess only).`);
+  if (!g.pgn) throw new Error('The game has no PGN.');
+  if (/\[Result "\*"\]/.test(g.pgn)) throw new Error('The game is not finished.');
   return g;
 }
 
-/** Danh sách ván gần đây (đã kết thúc) của username. */
+/** A user's recent (finished) games. */
 export async function fetchRecentGames(username, limit = 40) {
   const data = await getJson(`${API}/${encodeURIComponent(username.toLowerCase())}/games/archives`);
   const archives = (data.archives || []).slice().reverse();

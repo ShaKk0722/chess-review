@@ -8,17 +8,17 @@ const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 const DESC = {
-  brilliant: 'Thí quân xuất sắc! Nước tốt nhất (hoặc gần như vậy) dù để quân bị ăn — đối thủ ăn vào sẽ bị thiệt.',
-  great: 'Nước rất hay — gần như là nước duy nhất giữ được thế cờ.',
-  best: 'Nước tốt nhất theo engine.',
-  excellent: 'Gần như tốt nhất.',
-  good: 'Nước đi ổn, nhưng có nước tốt hơn.',
-  book: 'Nước lý thuyết khai cuộc.',
-  forced: 'Nước hợp lệ duy nhất.',
-  inaccuracy: 'Chưa chính xác, làm mất một phần lợi thế.',
-  mistake: 'Sai lầm — làm mất đáng kể lợi thế.',
-  miss: 'Bỏ lỡ cơ hội: đối thủ vừa đi sai nhưng nước này không tận dụng được.',
-  blunder: 'Sai lầm nghiêm trọng — làm thay đổi cục diện ván cờ.',
+  brilliant: 'A brilliant sacrifice! The best (or nearly best) move even though it gives up material — taking it backfires.',
+  great: 'A great move — essentially the only one that keeps the position.',
+  best: 'The engine\'s top move.',
+  excellent: 'Almost as good as the best move.',
+  good: 'A decent move, but there was something better.',
+  book: 'A known opening (theory) move.',
+  forced: 'The only legal move.',
+  inaccuracy: 'Not precise — gives away part of the advantage.',
+  mistake: 'A mistake — gives away a significant part of the advantage.',
+  miss: 'A missed chance: the opponent just erred, but this move doesn\'t punish it.',
+  blunder: 'A blunder — it changes the outcome of the game.',
 };
 
 const state = {
@@ -37,7 +37,7 @@ let engine = null;
 const getEngine = () => (engine ??= new Engine(workerTransport('stockfish/stockfish-19-lite-single.js')));
 const board = new Board($('#board'));
 
-// ---------- Tiện ích ----------
+// ---------- Helpers ----------
 
 function showError(msg) {
   const e = $('#error');
@@ -71,15 +71,15 @@ function pvToSan(fen, pv, max = 10) {
   return out;
 }
 
-/** cp (góc nhìn bên tới lượt ở fen) -> góc nhìn Trắng */
+/** cp (side-to-move POV at fen) -> White's POV */
 const whiteCp = (fen, cp) => (fen.split(' ')[1] === 'w' ? cp : -cp);
 
 const iconHtml = (cls, big = false) => {
   const k = C.CLASSES[cls];
-  return `<span class="icon${big ? ' big' : ''}" style="background:${k.color}" title="${k.label} — ${k.vi}">${k.symbol}</span>`;
+  return `<span class="icon${big ? ' big' : ''}" style="background:${k.color}" title="${k.label}">${k.symbol}</span>`;
 };
 
-// ---------- Tải ván ----------
+// ---------- Loading games ----------
 
 async function loadFromQuery(q) {
   q = q.trim();
@@ -92,11 +92,11 @@ async function loadFromQuery(q) {
     return loadRecent(q);
   }
   if (q.includes('1.')) return loadPgn(q);
-  showError('Không nhận ra: hãy nhập username, link ván chess.com, hoặc dán PGN ở ô bên dưới.');
+  showError('Not recognized: enter a username or a chess.com game link, or paste a PGN in the box below.');
 }
 
 async function loadFromUrl(url) {
-  setProgress(0, 'Đang lấy ván từ chess.com…');
+  setProgress(0, 'Fetching the game from chess.com…');
   showReviewShell();
   try {
     const g = await fetchGameByUrl(url, savedUser());
@@ -109,11 +109,11 @@ async function loadFromUrl(url) {
 
 async function loadRecent(username) {
   const box = $('#recent');
-  $('#recentHint').textContent = `Đang tải các ván của ${username}…`;
+  $('#recentHint').textContent = `Loading ${username}'s games…`;
   box.replaceChildren();
   try {
     const games = await fetchRecentGames(username, 50);
-    $('#recentHint').textContent = games.length ? `Ván gần đây của ${username} — bấm để phân tích:` : 'Không có ván nào.';
+    $('#recentHint').textContent = games.length ? `${username}'s recent games — click one to analyze:` : 'No games found.';
     for (const g of games) {
       const me = g.white.username.toLowerCase() === username.toLowerCase() ? 'white' : 'black';
       const opp = me === 'white' ? g.black : g.white;
@@ -122,9 +122,9 @@ async function loadRecent(username) {
       const row = document.createElement('div');
       row.className = 'game-row';
       row.innerHTML = `
-        <span class="muted small">${new Date(g.end_time * 1000).toLocaleDateString('vi-VN')}</span>
+        <span class="muted small">${new Date(g.end_time * 1000).toLocaleDateString()}</span>
         <span>${me === 'white' ? '⚪' : '⚫'} vs <b>${esc(opp.username)}</b> <span class="muted">(${opp.rating})</span></span>
-        <span class="res ${res}">${res === 'win' ? 'Thắng' : res === 'loss' ? 'Thua' : 'Hòa'}</span>
+        <span class="res ${res}">${res === 'win' ? 'Won' : res === 'loss' ? 'Lost' : 'Draw'}</span>
         <span class="muted small">${esc(g.time_class)}</span>`;
       row.addEventListener('click', () => {
         history.pushState(null, '', '?url=' + encodeURIComponent(g.url));
@@ -135,18 +135,18 @@ async function loadRecent(username) {
     }
   } catch (e) {
     $('#recentHint').textContent = '';
-    showError(`Không tải được ván của "${username}": ${e.message}`);
+    showError(`Could not load games for "${username}": ${e.message}`);
   }
 }
 
 function loadPgn(pgn, apiGame = null) {
   showError('');
   const c = new Chess();
-  try { c.loadPgn(pgn); } catch (e) { showHome(); return showError('PGN không hợp lệ: ' + e.message); }
+  try { c.loadPgn(pgn); } catch (e) { showHome(); return showError('Invalid PGN: ' + e.message); }
   const headers = c.getHeaders();
-  if (headers.Result === '*') { showHome(); return showError('Ván chưa kết thúc — chỉ phân tích ván đã chơi xong.'); }
+  if (headers.Result === '*') { showHome(); return showError('This game is not finished — only finished games can be analyzed.'); }
   const moves = c.history({ verbose: true });
-  if (!moves.length) { showHome(); return showError('Ván không có nước đi nào.'); }
+  if (!moves.length) { showHome(); return showError('The game has no moves.'); }
 
   state.game = { moves, fens: [moves[0].before, ...moves.map((m) => m.after)], headers, api: apiGame };
   state.evals = [];
@@ -162,7 +162,7 @@ function loadPgn(pgn, apiGame = null) {
   analyzeAll();
 }
 
-// ---------- Phân tích ----------
+// ---------- Analysis ----------
 
 async function analyzeAll() {
   const gen = ++state.gen;
@@ -185,8 +185,8 @@ async function analyzeAll() {
     const done = i + 1;
     const eta = ((performance.now() - t0) / done) * (fens.length - done) / 1000;
     setProgress(done / fens.length, done < fens.length
-      ? `Đang phân tích ${done}/${fens.length} thế cờ (độ sâu ${d}) — còn khoảng ${Math.ceil(eta)} giây`
-      : `Đã phân tích xong ${fens.length} thế cờ ở độ sâu ${d}.`);
+      ? `Analyzing position ${done}/${fens.length} (depth ${d}) — about ${Math.ceil(eta)}s left`
+      : `Analysis complete: ${fens.length} positions at depth ${d}.`);
     render();
   }
   state.analyzing = false;
@@ -197,7 +197,7 @@ function setProgress(frac, text) {
   $('#progressText').textContent = text;
 }
 
-// ---------- Hiển thị ----------
+// ---------- Rendering ----------
 
 function showHome() {
   $('#home').hidden = false;
@@ -244,7 +244,7 @@ function renderBoard() {
   }
   board.render(fen, { lastMove: p > 0 ? moves[p - 1] : null, arrows, badge });
 
-  // Thanh lợi thế
+  // Eval bar
   const bar = $('#evalbar');
   bar.classList.toggle('flipped', state.orientation === 'b');
   const txt = bar.querySelector('.txt');
@@ -269,8 +269,8 @@ function playerHtml(color) {
   const accs = state.results.filter((r) => r.color === color).map((r) => r.accuracy);
   const acc = !state.analyzing && accs.length ? C.gameAccuracy(accs) : null;
   const cc = api?.accuracies ? api.accuracies[color === 'w' ? 'white' : 'black'] : null;
-  return `<span>${color === 'w' ? '⚪' : '⚫'} ${esc(name || (color === 'w' ? 'Trắng' : 'Đen'))}<span class="elo">${elo ? `(${esc(elo)})` : ''}</span></span>
-    <span class="acc">${acc !== null ? `Độ chính xác ${acc.toFixed(1)}` : ''}${cc ? ` · chess.com ${cc.toFixed(1)}` : ''}</span>`;
+  return `<span>${color === 'w' ? '⚪' : '⚫'} ${esc(name || (color === 'w' ? 'White' : 'Black'))}<span class="elo">${elo ? `(${esc(elo)})` : ''}</span></span>
+    <span class="acc">${acc !== null ? `Accuracy ${acc.toFixed(1)}` : ''}${cc ? ` · chess.com ${cc.toFixed(1)}` : ''}</span>`;
 }
 
 function renderPlayers() {
@@ -283,29 +283,29 @@ function renderMoveCard() {
   const p = state.ply;
   const card = $('#moveCard');
   if (p === 0) {
-    card.innerHTML = `<div class="movehead">Thế cờ ban đầu</div><p class="desc">Dùng phím ← → hoặc bấm vào nước đi để xem từng nước.</p>`;
+    card.innerHTML = `<div class="movehead">Starting position</div><p class="desc">Use the ← → keys or click a move to step through the game.</p>`;
     return;
   }
   const m = state.game.moves[p - 1];
   const r = state.results[p - 1];
   const no = `${Math.ceil(p / 2)}${m.color === 'w' ? '.' : '...'}`;
   if (!r) {
-    card.innerHTML = `<div class="movehead">${no} ${esc(m.san)}</div><p class="desc muted">Đang phân tích…</p>`;
+    card.innerHTML = `<div class="movehead">${no} ${esc(m.san)}</div><p class="desc muted">Analyzing…</p>`;
     return;
   }
   const k = C.CLASSES[r.cls];
   const evAfter = state.evals[p];
   const evTxt = evAfter ? C.formatEval(whiteCp(state.game.fens[p], evAfter.cp)) : '';
-  let html = `<div class="movehead">${iconHtml(r.cls, true)}<span>${no} ${esc(m.san)} là nước <span style="color:${k.color}">${k.label}</span></span><span class="ev">${evTxt}</span></div>
+  let html = `<div class="movehead">${iconHtml(r.cls, true)}<span>${no} ${esc(m.san)} — <span style="color:${k.color}">${k.label}</span></span><span class="ev">${evTxt}</span></div>
     <p class="desc">${DESC[r.cls]}</p>`;
   if (!['book', 'forced'].includes(r.cls)) {
-    html += `<p class="desc small muted">Tỉ lệ thắng của ${m.color === 'w' ? 'Trắng' : 'Đen'}: ${r.wBest.toFixed(0)}% (nếu đi tốt nhất) → ${r.wAfter.toFixed(0)}% · độ chính xác nước này ${r.accuracy.toFixed(0)}</p>`;
+    html += `<p class="desc small muted">${m.color === 'w' ? 'White' : 'Black'}'s win chance: ${r.wBest.toFixed(0)}% (with the best move) → ${r.wAfter.toFixed(0)}% · move accuracy ${r.accuracy.toFixed(0)}</p>`;
   }
   if (!r.isBest && r.bestMove) {
     const before = state.game.fens[p - 1];
     const bl = state.evals[p - 1].lines[0];
     const pv = pvToSan(before, bl.pv, 8);
-    html += `<div class="bestline">Nước tốt nhất: <b>${esc(uciToSan(before, r.bestMove))}</b>
+    html += `<div class="bestline">Best move: <b>${esc(uciToSan(before, r.bestMove))}</b>
       <span class="muted">(${C.formatEval(whiteCp(before, C.scoreToCp(bl.score)))})</span><br>
       <span class="small muted">${esc(pv.join(' '))}</span></div>`;
   }
@@ -316,11 +316,11 @@ function renderLines() {
   const p = state.ply;
   const fen = state.game.fens[p];
   const ev = state.evals[p];
-  const side = fen.split(' ')[1] === 'w' ? 'Trắng' : 'Đen';
+  const side = fen.split(' ')[1] === 'w' ? 'White' : 'Black';
   const card = $('#linesCard');
-  if (!ev) { card.innerHTML = `<h2>Đề xuất cho thế cờ này</h2><p class="muted">Đang phân tích…</p>`; return; }
-  if (!ev.lines.length) { card.innerHTML = `<h2>Đề xuất cho thế cờ này</h2><p class="muted">Ván đã kết thúc.</p>`; return; }
-  card.innerHTML = `<h2>Đề xuất cho thế cờ này <span class="muted small">(${side} đi)</span></h2>` +
+  if (!ev) { card.innerHTML = `<h2>Suggestions for this position</h2><p class="muted">Analyzing…</p>`; return; }
+  if (!ev.lines.length) { card.innerHTML = `<h2>Suggestions for this position</h2><p class="muted">The game is over.</p>`; return; }
+  card.innerHTML = `<h2>Suggestions for this position <span class="muted small">(${side} to move)</span></h2>` +
     ev.lines.map((l, i) => {
       const cpW = whiteCp(fen, C.scoreToCp(l.score));
       const pv = pvToSan(fen, l.pv, 10);
@@ -340,12 +340,12 @@ function renderSummary() {
   };
   const h = state.game.headers;
   card.innerHTML = `<table class="summary-table">
-    <tr><td></td><td class="n">${esc(h.White || 'Trắng')}</td><td class="n">${esc(h.Black || 'Đen')}</td></tr>
-    <tr class="accrow"><td class="muted" style="font-size:13px;font-weight:400">Độ chính xác</td><td class="n">${acc('w')}</td><td class="n">${acc('b')}</td></tr>
-    ${C.SUMMARY_ORDER.map((cls) => `<tr><td><span class="lbl">${iconHtml(cls)} ${C.CLASSES[cls].label} <span class="muted small">${C.CLASSES[cls].vi}</span></span></td>
+    <tr><td></td><td class="n">${esc(h.White || 'White')}</td><td class="n">${esc(h.Black || 'Black')}</td></tr>
+    <tr class="accrow"><td class="muted" style="font-size:13px;font-weight:400">Accuracy</td><td class="n">${acc('w')}</td><td class="n">${acc('b')}</td></tr>
+    ${C.SUMMARY_ORDER.map((cls) => `<tr><td><span class="lbl">${iconHtml(cls)} ${C.CLASSES[cls].label}</span></td>
       <td class="n" style="color:${C.CLASSES[cls].color}">${count('w', cls)}</td><td class="n" style="color:${C.CLASSES[cls].color}">${count('b', cls)}</td></tr>`).join('')}
   </table>
-  <div class="opening">${state.opening ? 'Khai cuộc: ' + esc(state.opening) : ''}${h.Termination ? ' · ' + esc(h.Termination) : ''}</div>`;
+  <div class="opening">${state.opening ? 'Opening: ' + esc(state.opening) : ''}${h.Termination ? ' · ' + esc(h.Termination) : ''}</div>`;
 }
 
 function renderMoveList() {
@@ -396,7 +396,7 @@ function renderGraph() {
   svg.innerHTML = html;
 }
 
-// ---------- Điều khiển ----------
+// ---------- Controls ----------
 
 function go(ply) {
   if (!state.game) return;
@@ -456,10 +456,10 @@ $('#pgnBtn').addEventListener('click', () => {
 
 $('#depth').addEventListener('change', () => {
   localStorage.setItem('depth', $('#depth').value);
-  if (state.game) analyzeAll(); // phân tích lại với độ sâu mới
+  if (state.game) analyzeAll(); // re-analyze at the new depth
 });
 
-// ---------- Khởi động ----------
+// ---------- Startup ----------
 
 $('#depth').value = localStorage.getItem('depth') || '14';
 const params = new URLSearchParams(location.search);

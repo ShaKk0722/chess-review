@@ -1,4 +1,4 @@
-# Đăng thư mục extension/app lên GitHub Pages mỗi khi push lên nhánh main.
+# Publishes extension/app to GitHub Pages on every push to main.
 name: Deploy GitHub Pages
 
 on:

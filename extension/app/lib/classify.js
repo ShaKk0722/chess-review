@@ -1,5 +1,5 @@
-// Xếp loại nước đi theo kiểu Brilliant / Great / Best / ... / Blunder.
-// Công thức của chess.com không công khai: đây là mô phỏng dựa trên mức tụt "tỉ lệ thắng" (win%).
+// Move classification in the style of Brilliant / Great / Best / ... / Blunder.
+// chess.com's exact formula is not public: this approximates it from the drop in win probability (win%).
 
 import { Chess } from './chess.js';
 import { OPENINGS } from './openings.js';
@@ -7,27 +7,27 @@ import { OPENINGS } from './openings.js';
 export const MATE = 100000;
 
 export const CLASSES = {
-  brilliant:  { label: 'Brilliant',  vi: 'Thiên tài',          symbol: '!!', color: '#1fb5a5' },
-  great:      { label: 'Great',      vi: 'Rất hay',            symbol: '!',  color: '#4f8fd6' },
-  best:       { label: 'Best',       vi: 'Tốt nhất',           symbol: '★',  color: '#6aaa3a' },
-  excellent:  { label: 'Excellent',  vi: 'Xuất sắc',           symbol: '✓',  color: '#8cbf4f' },
-  good:       { label: 'Good',       vi: 'Tốt',                symbol: '✓',  color: '#8f9f86' },
-  book:       { label: 'Book',       vi: 'Lý thuyết',          symbol: '≡',  color: '#a88865' },
-  forced:     { label: 'Forced',     vi: 'Bắt buộc',           symbol: '→',  color: '#8a8a8a' },
-  inaccuracy: { label: 'Inaccuracy', vi: 'Thiếu chính xác',    symbol: '?!', color: '#e3b23c' },
-  mistake:    { label: 'Mistake',    vi: 'Sai lầm',            symbol: '?',  color: '#e7862c' },
-  miss:       { label: 'Miss',       vi: 'Bỏ lỡ',              symbol: '✕',  color: '#e0645a' },
-  blunder:    { label: 'Blunder',    vi: 'Sai lầm nghiêm trọng', symbol: '??', color: '#d3302a' },
+  brilliant:  { label: 'Brilliant', symbol: '!!', color: '#1fb5a5' },
+  great:      { label: 'Great', symbol: '!',  color: '#4f8fd6' },
+  best:       { label: 'Best', symbol: '★',  color: '#6aaa3a' },
+  excellent:  { label: 'Excellent', symbol: '✓',  color: '#8cbf4f' },
+  good:       { label: 'Good', symbol: '✓',  color: '#8f9f86' },
+  book:       { label: 'Book', symbol: '≡',  color: '#a88865' },
+  forced:     { label: 'Forced', symbol: '→',  color: '#8a8a8a' },
+  inaccuracy: { label: 'Inaccuracy', symbol: '?!', color: '#e3b23c' },
+  mistake:    { label: 'Mistake', symbol: '?',  color: '#e7862c' },
+  miss:       { label: 'Miss', symbol: '✕',  color: '#e0645a' },
+  blunder:    { label: 'Blunder', symbol: '??', color: '#d3302a' },
 };
 
 export const SUMMARY_ORDER = ['brilliant', 'great', 'best', 'excellent', 'good', 'book', 'inaccuracy', 'mistake', 'miss', 'blunder'];
 
-// ---------- Điểm số ----------
+// ---------- Scores ----------
 
-/** score {cp}|{mate} (góc nhìn bên tới lượt) -> số centipawn tương đương, chiếu hết = ±MATE */
+/** score {cp}|{mate} (side-to-move POV) -> equivalent centipawns, mate = ±MATE */
 export function scoreToCp(score) {
   if (score.mate !== undefined) {
-    if (score.mate === 0) return -MATE; // bên tới lượt đã bị chiếu hết
+    if (score.mate === 0) return -MATE; // side to move is checkmated
     return score.mate > 0 ? MATE - score.mate * 100 : -MATE - score.mate * 100;
   }
   return score.cp;
@@ -35,7 +35,7 @@ export function scoreToCp(score) {
 
 export const isMateCp = (cp) => Math.abs(cp) > MATE / 2;
 
-/** Tỉ lệ thắng 0..100 (công thức Lichess) */
+/** Win probability 0..100 (Lichess formula) */
 export function winPercent(cp) {
   if (isMateCp(cp)) return cp > 0 ? 100 : 0;
   const c = Math.max(-1000, Math.min(1000, cp));
@@ -52,7 +52,7 @@ export function formatEval(cpWhite) {
   return (v > 0 ? '+' : '') + v.toFixed(2);
 }
 
-// ---------- Vật chất / phát hiện thí quân ----------
+// ---------- Material / sacrifice detection ----------
 
 const VAL = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
 
@@ -64,7 +64,7 @@ function materialFor(chess, color) {
   return s;
 }
 
-/** Tìm kiếm chỉ các nước ăn quân (quiescence) để xem vật chất thực sự sau các pha đổi quân. */
+/** Capture-only (quiescence) search to find the real material balance after exchanges. */
 function qsearch(chess, alpha, beta, depth, budget) {
   const stand = materialFor(chess, chess.turn());
   if (depth === 0 || budget.n-- <= 0) return stand;
@@ -82,7 +82,7 @@ function qsearch(chess, alpha, beta, depth, budget) {
   return alpha;
 }
 
-/** Số điểm vật chất mà bên đi thực sự bỏ ra sau nước đi (≥2 nghĩa là thí ít nhất một quân nhẹ / đổi chất). */
+/** Material the mover actually gives up with this move (≥2 means at least a minor piece / the exchange). */
 export function sacrificeAmount(fenBefore, fenAfter) {
   const before = new Chess(fenBefore);
   const mover = before.turn();
@@ -93,7 +93,7 @@ export function sacrificeAmount(fenBefore, fenAfter) {
   return now - moverAfter;
 }
 
-// ---------- Khai cuộc ----------
+// ---------- Openings ----------
 
 const epd = (fen) => fen.split(' ').slice(0, 4).join(' ');
 
@@ -102,7 +102,7 @@ export function openingInfo(fen) {
   return k in OPENINGS ? OPENINGS[k] : null;
 }
 
-// ---------- Độ chính xác ----------
+// ---------- Accuracy ----------
 
 export function moveAccuracy(loss) {
   return Math.max(0, Math.min(100, 103.1668 * Math.exp(-0.04354 * loss) - 3.1669));
@@ -115,13 +115,13 @@ export function gameAccuracy(accs) {
   return (mean + harm) / 2;
 }
 
-// ---------- Xếp loại ----------
+// ---------- Classification ----------
 
 /**
- * game: { moves: [chess.js Move (có before/after)], fens: [fen0..fenN] }
- * evals: evals[i] = { lines, cp } của fens[i] (cp theo góc nhìn bên tới lượt) hoặc undefined nếu chưa phân tích.
- * prevResults: kết quả đã tính trước đó (tái sử dụng).
- * Trả về mảng results[i] cho nước i (đi từ fens[i] -> fens[i+1]).
+ * game: { moves: [chess.js Move (with before/after)], fens: [fen0..fenN] }
+ * evals: evals[i] = { lines, cp } for fens[i] (cp from the side-to-move POV), or undefined if not analyzed yet.
+ * prevResults: previously computed results (reused).
+ * Returns results[i] for move i (from fens[i] -> fens[i+1]).
  */
 export function classifyGame(game, evals, prevResults = []) {
   const results = [];
@@ -149,11 +149,11 @@ function classifyMove(game, i, eb, ea, prev, isBook) {
 
   const bestLine = eb.lines[0];
   const bestCp = eb.cp;
-  const afterCp = -ea.cp; // góc nhìn bên vừa đi
+  const afterCp = -ea.cp; // mover's POV
   const wBest = winPercent(bestCp);
   const wAfterRaw = winPercent(afterCp);
 
-  // Nếu nước đi nằm trong các dòng MultiPV thì so sánh trong cùng một lần tìm kiếm (ổn định hơn)
+  // If the move is one of the MultiPV lines, compare within the same search (more stable)
   const idx = eb.lines.findIndex((l) => l.move === uci);
   let loss;
   if (idx === 0) loss = 0;
@@ -171,7 +171,7 @@ function classifyMove(game, i, eb, ea, prev, isBook) {
   if (legal === 1) return { ...r, cls: 'forced', accuracy: 100 };
   if (isBook) return { ...r, cls: 'book', accuracy: 100 };
 
-  // Brilliant: tốt nhất / gần tốt nhất + thí quân + thế cờ sau đó vẫn tốt + chưa phải thắng dễ dàng
+  // Brilliant: best / near-best + a sacrifice + still good afterwards + not already trivially winning
   if (loss <= 2) {
     const second = eb.lines[1] ? winPercent(scoreToCp(eb.lines[1].score)) : 0;
     const alreadyWinningAnyway = second >= 95;
@@ -182,7 +182,7 @@ function classifyMove(game, i, eb, ea, prev, isBook) {
   }
 
   if (idx === 0) {
-    // Great: gần như là nước duy nhất (nước tốt thứ 2 kém hẳn). Bỏ qua nước ăn lại quân hiển nhiên.
+    // Great: essentially the only good move (second-best is much worse). Obvious recaptures are excluded.
     const prevMove = game.moves[i - 1];
     const isRecapture = m.captured && prevMove && prevMove.captured && prevMove.to === m.to;
     const isMateNow = m.san.endsWith('#');
@@ -194,9 +194,9 @@ function classifyMove(game, i, eb, ea, prev, isBook) {
     return { ...r, cls: 'best' };
   }
 
-  // Miss: đối thủ vừa sai (tụt ≥10%) mà mình không tận dụng được
+  // Miss: the opponent just erred (dropped ≥10%) and this move failed to punish it
   if (prev && prev.loss >= 10 && loss >= 10) {
-    const myWBeforeOppError = 100 - prev.wBest; // win% của mình trước nước sai của đối thủ
+    const myWBeforeOppError = 100 - prev.wBest; // our win% before the opponent's error
     if (wAfter >= myWBeforeOppError - 5) return { ...r, cls: 'miss' };
   }
 
@@ -209,7 +209,7 @@ function classifyMove(game, i, eb, ea, prev, isBook) {
   return { ...r, cls };
 }
 
-/** Chuẩn hóa kết quả engine: thế cờ kết thúc (chiếu hết / hòa) không cần engine. */
+/** Terminal positions (checkmate / draw) don't need the engine. */
 export function terminalEval(fen) {
   const c = new Chess(fen);
   if (c.isCheckmate()) return { lines: [], cp: -MATE };
