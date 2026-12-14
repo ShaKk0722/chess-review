@@ -138,9 +138,10 @@ main { padding: 16px 20px; }
 .sq img.dragging-src { opacity: .3; }
 .ghost { position: absolute; z-index: 10; pointer-events: none; filter: drop-shadow(0 4px 6px #0007); }
 .promo { position: absolute; inset: 0; z-index: 20; background: #000a; display: flex; align-items: center; justify-content: center; }
-.promo-inner { display: flex; gap: 8px; background: var(--panel); padding: 10px; border-radius: 10px; }
-.promo button { background: var(--light); width: 70px; height: 70px; padding: 4px; border-radius: 8px; }
-.promo button:hover { background: #fff; }
+/* Sized from the board so all four pieces always fit (the board clips overflow) */
+.promo-inner { display: flex; gap: calc(var(--board) * .015); background: var(--panel); padding: calc(var(--board) * .02); border-radius: 10px; max-width: 96%; }
+.promo button { flex: 0 1 auto; background: var(--light); width: min(80px, calc(var(--board) * .2)); aspect-ratio: 1; height: auto; padding: 4px; border-radius: 8px; filter: none; }
+.promo button:hover { background: #fff; filter: none; }
 .promo img { width: 100%; height: 100%; }
 
 /* ---------- Move list with variations ---------- */

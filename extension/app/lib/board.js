@@ -3,6 +3,7 @@
 
 const FILES = 'abcdefgh';
 const NS = 'http://www.w3.org/2000/svg';
+const PROMO_NAMES = { q: 'Queen', r: 'Rook', b: 'Bishop', n: 'Knight' };
 
 export class Board {
   constructor(el) {
@@ -49,6 +50,9 @@ export class Board {
    * opts: { lastMove, arrows, badge, dests: Map<from, to[]>, onMove(from, to, promotion) }
    */
   render(fen, opts = {}) {
+    // The position changed under an open promotion chooser (navigation, new game...):
+    // the pending move no longer belongs to this position, so drop the chooser.
+    if (this.promo && fen !== this.fen) this._closePromotion();
     if (this.busy) { this.pending = [fen, opts]; return; }
     if (fen !== this.fen) this.selected = null;
     this.fen = fen;
@@ -191,23 +195,41 @@ export class Board {
   }
 
   _choosePromotion(from, to, color) {
+    // Redraw first: clears the faded drag source, the selection and the move dots
+    // that would otherwise stay frozen under the chooser.
+    this._draw();
     const box = document.createElement('div');
     box.className = 'promo';
     box.innerHTML = '<div class="promo-inner">' + ['q', 'r', 'b', 'n'].map((p) =>
-      `<button type="button" data-p="${p}"><img src="pieces/${color}${p.toUpperCase()}.svg" alt="${p}"></button>`).join('') + '</div>';
-    this.promo = box;
+      `<button type="button" data-p="${p}" title="${PROMO_NAMES[p]}"><img src="pieces/${color}${p.toUpperCase()}.svg" alt="${PROMO_NAMES[p]}"></button>`).join('') + '</div>';
+    const fen = this.fen;
     const done = (p) => {
-      box.remove();
-      this.promo = null;
-      this._flushPending();
-      if (p) this.opts.onMove?.(from, to, p);
+      this._closePromotion();
+      // Only play the move if the board still shows the position it was chosen in
+      if (p && this.fen === fen) this.opts.onMove?.(from, to, p);
+    };
+    const onKey = (e) => {
+      e.stopPropagation();
+      if (e.key === 'Escape') { e.preventDefault(); done(null); }
     };
     box.addEventListener('pointerdown', (e) => {
       e.stopPropagation();
+      e.preventDefault();
       const b = e.target.closest('[data-p]');
       done(b ? b.dataset.p : null);
     });
+    // Block the review's keyboard navigation while choosing (it would change the position)
+    document.addEventListener('keydown', onKey, true);
+    this.promo = { box, onKey };
     this.el.append(box);
+  }
+
+  _closePromotion() {
+    if (!this.promo) return;
+    this.promo.box.remove();
+    document.removeEventListener('keydown', this.promo.onKey, true);
+    this.promo = null;
+    this._flushPending();
   }
 
   // ---------- Arrows ----------
